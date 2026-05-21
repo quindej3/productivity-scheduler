@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Productivity Scheduler</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #1a1a1a; min-height: 100vh; padding: 40px 16px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 720px; }
+    h1 { font-size: 24px; font-weight: 600; margin-bottom: 4px; }
+    .subtitle { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+    .tabs { display: flex; border: 1px solid #ddd; border-radius: 10px; overflow: hidden; margin-bottom: 1.5rem; }
+    .tab { flex: 1; padding: 10px; font-size: 14px; font-weight: 500; border: none; background: #fff; color: #666; cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .tab:not(:last-child) { border-right: 1px solid #ddd; }
+    .tab.active { background: #1a1a1a; color: #fff; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.25rem; }
+    .stat-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 1rem; text-align: center; }
+    .stat-label { font-size: 12px; color: #666; margin-bottom: 6px; }
+    .stat-value { font-size: 26px; font-weight: 600; }
+    .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    .card-title { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+    .voice-area { display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0 0.75rem; gap: 10px; }
+    .voice-btn { width: 64px; height: 64px; border-radius: 50%; border: none; background: #1a1a1a; color: #fff; font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+    .voice-btn.listening { background: #c0392b; }
+    .voice-result { font-size: 14px; color: #666; text-align: center; }
+    .form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+    input[type="text"], input[type="date"], select { font-size: 13px; padding: 7px 10px; border: 1px solid #ddd; border-radius: 8px; background: #f9f9f9; color: #1a1a1a; height: 36px; }
+    input[type="text"]:focus, input[type="date"]:focus, select:focus { outline: none; border-color: #999; }
+    .input-wide { flex: 2; min-width: 160px; }
+    .input-date { flex: 1; min-width: 140px; }
+    select { flex: 1; min-width: 130px; }
+    .primary-btn { padding: 7px 18px; font-size: 13px; font-weight: 500; border-radius: 8px; border: none; background: #1a1a1a; color: #fff; cursor: pointer; height: 36px; white-space: nowrap; }
+    .primary-btn:hover { background: #333; }
+    .section-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #1a1a1a; }
+    .task-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid #e0e0e0; border-radius: 10px; margin-bottom: 8px; background: #fff; }
+    .task-item.done { opacity: 0.65; }
+    .task-info { flex: 1; min-width: 0; }
+    .task-name { font-size: 14px; font-weight: 500; margin-bottom: 3px; }
+    .task-meta { font-size: 12px; color: #666; }
+    .task-photo { width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px; margin-top: 8px; display: block; }
+    .pill { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 500; white-space: nowrap; }
+    .pill-pending { background: #FAEEDA; color: #854F0B; }
+    .pill-done { background: #EAF3DE; color: #3B6D11; }
+    .done-btn { font-size: 12px; padding: 5px 12px; border-radius: 8px; border: 1px solid #ddd; background: #f4f6f9; color: #444; cursor: pointer; white-space: nowrap; }
+    .done-btn:hover { background: #e8f5e9; border-color: #4caf50; color: #2e7d32; }
+    .medal-item { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1px solid #e0e0e0; border-radius: 10px; margin-bottom: 8px; background: #fff; }
+    .medal-item.gold { border: 2px solid #BA7517; background: #FFFDF5; }
+    .medal-rank { font-size: 22px; width: 36px; text-align: center; }
+    .medal-info { flex: 1; }
+    .medal-name { font-size: 15px; font-weight: 600; }
+    .medal-completed { font-size: 12px; color: #666; margin-top: 2px; }
+    .medal-pts { font-size: 15px; font-weight: 600; }
+    .empty { text-align: center; padding: 2.5rem; color: #999; font-size: 14px; }
+    .priority-high { color: #A32D2D; }
+    .priority-medium { color: #854F0B; }
+    .priority-low { color: #3B6D11; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div style="margin-bottom:1.5rem;">
+    <h1>Productivity Scheduler</h1>
+    <p class="subtitle">Schedule tasks, complete them with photo proof, and compete for medals</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('schedule')" id="btn-schedule">Schedule</button>
+    <button class="tab" onclick="showTab('tasks')" id="btn-tasks">My Tasks</button>
+    <button class="tab" onclick="showTab('board')" id="btn-board">Leaderboard</button>
+  </div>
+
+  <div id="tab-schedule" class="section active">
+    <div class="stat-grid">
+      <div class="stat-card"><p class="stat-label">Tasks scheduled</p><p class="stat-value" id="s-total">0</p></div>
+      <div class="stat-card"><p class="stat-label">Completed</p><p class="stat-value" id="s-done">0</p></div>
+      <div class="stat-card"><p class="stat-label">Your points</p><p class="stat-value" id="s-pts">0</p></div>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Add task by voice</p>
+      <div class="voice-area">
+        <button class="voice-btn" id="voice-btn" onclick="toggleVoice()" aria-label="Start voice input">&#127908;</button>
+        <div class="voice-result" id="voice-result">Tap the mic and say your task</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="card-title">Add task manually</p>
+      <div class="form-row">
+        <input type="text" id="t-name" placeholder="Task name" class="input-wide" />
+        <input type="date" id="t-date" class="input-date" />
+      </div>
+      <div class="form-row">
+        <select id="t-user">
+          <option value="Justin">Justin</option>
+          <option value="Alex">Alex</option>
+          <option value="Maria">Maria</option>
+          <option value="Sam">Sam</option>
+        </select>
+        <select id="t-priority">
+          <option value="low">Low priority</option>
+          <option value="medium">Medium priority</option>
+          <option value="high">High priority</option>
+        </select>
+        <button class="primary-btn" onclick="addTask()">+ Add task</button>
+      </div>
+    </div>
+
+    <p class="section-title">Upcoming tasks</p>
+    <div id="upcoming-list"></div>
+  </div>
+
+  <div id="tab-tasks" class="section">
+    <p class="section-title">My tasks — tap "Done" to upload your proof photo</p>
+    <div id="my-tasks-list"></div>
+  </div>
+
+  <div id="tab-board" class="section">
+    <p class="section-title">Productivity leaderboard</p>
+    <div id="leaderboard-list"></div>
+  </div>
+</div>
+
+<script>
+let tasks = [
+  { id:1, name:'Morning workout', date:'2026-05-22', user:'Justin', priority:'high', done:false, photo:null },
+  { id:2, name:'Read 30 pages', date:'2026-05-22', user:'Alex', priority:'medium', done:true, photo:null },
+  { id:3, name:'Review project notes', date:'2026-05-23', user:'Maria', priority:'medium', done:false, photo:null },
+  { id:4, name:'Study networking chapter', date:'2026-05-23', user:'Justin', priority:'high', done:true, photo:null },
+  { id:5, name:'Meal prep', date:'2026-05-24', user:'Sam', priority:'low', done:false, photo:null },
+];
+let nextId = 6;
+let listening = false;
+let recognition = null;
+const priorityPts = { low:5, medium:10, high:20 };
+
+function showTab(t) {
+  ['schedule','tasks','board'].forEach(id => {
+    document.getElementById('tab-' + id).classList.toggle('active', id === t);
+    document.getElementById('btn-' + id).classList.toggle('active', id === t);
+  });
+  render();
+}
+
+function addTask(nameOverride) {
+  const name = nameOverride || document.getElementById('t-name').value.trim();
+  const date = document.getElementById('t-date').value;
+  const user = document.getElementById('t-user').value;
+  const priority = document.getElementById('t-priority').value;
+  if (!name || !date) { alert('Please enter a task name and date.'); return; }
+  tasks.push({ id:nextId++, name, date, user, priority, done:false, photo:null });
+  if (!nameOverride) { document.getElementById('t-name').value = ''; document.getElementById('t-date').value = ''; }
+  render();
+}
+
+function toggleVoice() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    document.getElementById('voice-result').textContent = 'Voice not supported. Please use Chrome.';
+    return;
+  }
+  if (listening) { recognition.stop(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.onstart = () => { listening = true; document.getElementById('voice-btn').classList.add('listening'); document.getElementById('voice-result').textContent = 'Listening...'; };
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript;
+    document.getElementById('voice-result').textContent = '"' + transcript + '"';
+    document.getElementById('t-name').value = transcript;
+    if (!document.getElementById('t-date').value) document.getElementById('t-date').value = new Date().toISOString().split('T')[0];
+  };
+  recognition.onerror = () => { document.getElementById('voice-result').textContent = 'Could not hear anything. Try again.'; };
+  recognition.onend = () => { listening = false; document.getElementById('voice-btn').classList.remove('listening'); };
+  recognition.start();
+}
+
+function completeTask(id) {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/*';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const task = tasks.find(t => t.id === id);
+      if (task) { task.done = true; task.photo = ev.target.result; }
+      render();
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+function getPoints(user) { return tasks.filter(t => t.user === user && t.done).reduce((s,t) => s + priorityPts[t.priority], 0); }
+function getUsers() { return [...new Set(tasks.map(t => t.user))]; }
+
+function render() {
+  document.getElementById('s-total').textContent = tasks.length;
+  document.getElementById('s-done').textContent = tasks.filter(t => t.done).length;
+  document.getElementById('s-pts').textContent = getPoints('Justin');
+
+  const upcoming = tasks.filter(t => !t.done).sort((a,b) => a.date.localeCompare(b.date));
+  document.getElementById('upcoming-list').innerHTML = upcoming.length ? upcoming.map(t => `
+    <div class="task-item">
+      <div class="task-info">
+        <div class="task-name">${t.name}</div>
+        <div class="task-meta">${t.date} &middot; ${t.user} &middot; <span class="priority-${t.priority}">${t.priority} priority</span> &middot; +${priorityPts[t.priority]} pts</div>
+      </div>
+      <span class="pill pill-pending">Pending</span>
+    </div>`).join('') : '<div class="empty">No pending tasks. Add one above!</div>';
+
+  const mine = tasks.filter(t => t.user === 'Justin').sort((a,b) => a.date.localeCompare(b.date));
+  document.getElementById('my-tasks-list').innerHTML = mine.length ? mine.map(t => `
+    <div class="task-item ${t.done ? 'done' : ''}">
+      <div class="task-info">
+        <div class="task-name">${t.name}</div>
+        <div class="task-meta">${t.date} &middot; <span class="priority-${t.priority}">${t.priority} priority</span> &middot; +${priorityPts[t.priority]} pts</div>
+        ${t.photo ? `<img src="${t.photo}" class="task-photo" alt="Proof photo">` : ''}
+      </div>
+      ${t.done ? '<span class="pill pill-done">Completed</span>' : `<button class="done-btn" onclick="completeTask(${t.id})">Done + Photo</button>`}
+    </div>`).join('') : '<div class="empty">No tasks assigned to you yet.</div>';
+
+  const medalIcons = ['🥇','🥈','🥉'];
+  const medalColors = ['#BA7517','#5F5E5A','#712B13'];
+  const users = getUsers().map(u => ({ name:u, pts:getPoints(u), completed:tasks.filter(t=>t.user===u&&t.done).length })).sort((a,b) => b.pts - a.pts);
+  document.getElementById('leaderboard-list').innerHTML = users.length ? users.map((u,i) => `
+    <div class="medal-item ${i===0?'gold':''}">
+      <div class="medal-rank">${i<3 ? medalIcons[i] : '#'+(i+1)}</div>
+      <div class="medal-info">
+        <div class="medal-name">${u.name}</div>
+        <div class="medal-completed">${u.completed} tasks completed</div>
+      </div>
+      <div class="medal-pts" style="color:${medalColors[i]||'#1a1a1a'}">${u.pts} pts</div>
+    </div>`).join('') : '<div class="empty">No activity yet.</div>';
+}
+
+render();
+</script>
+</body>
+</html>
